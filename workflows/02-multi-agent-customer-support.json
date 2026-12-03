@@ -1,0 +1,642 @@
+{
+  "name": "Workflow B - TechFlow Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -576,
+        128
+      ],
+      "id": "28aa5932-5319-448f-b570-26f2578bd59d",
+      "name": "When chat message received",
+      "webhookId": "77efdfd8-5435-4302-831d-626bcb3661c5"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        576,
+        96
+      ],
+      "id": "d2135600-2455-49fd-bcfb-a4446a9596f0",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "eQJmuytGpur20OS7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Durchsucht die internen Dokumente von TechFlow GmbH (AGB, Katalog, FAQ) nach Antworten auf Kundenfragen.",
+        "tableName": {
+          "__rl": true,
+          "value": "rpc/match_documents",
+          "mode": "list",
+          "cachedResultName": "rpc/match_documents"
+        },
+        "topK": 3,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        832,
+        96
+      ],
+      "id": "51829c90-7baa-4966-add5-2ab879453fa3",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "yq1vpMWX6sSgkP89",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        768,
+        304
+      ],
+      "id": "2f263d80-3423-47c7-bbd2-70ba4eec43ef",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "VshN5VGRQaImS8Q9",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').item.json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        704,
+        96
+      ],
+      "id": "cc07b197-1363-4fa6-aaf3-fa65673b0492",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "sRa0R5GPoao5wHlJ",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Du bist ein Router-Agent für den Kundenservice der TechFlow GmbH.\nAnalysiere die Kundenanfrage und gib AUSSCHLIESSLICH ein valides JSON-Objekt ohne <think>-Tags, ohne Markdown-Backticks und ohne zusätzlichen Text zurück.\n\nBestimme \"intent\":\n- \"rag\": Fragen zu Produkten, Plänen, Preisen, AGB, Kündigungsfristen oder FAQ.\n- \"action\": Anfragen zur Prüfung, Änderung, Upgrade oder Kündigung eines bestehenden Kundenkontos, Abonnements oder Auftrags (Google Sheets).\n\nBestimme \"urgency\":\n- \"low\": Allgemeine Frage.\n- \"medium\": Konkrete Vertrags-/Planfrage oder normale Änderung.\n- \"high\": Dringendes Problem, Störung, Beschwerde oder sofortige Kündigung.\n\nGib exakt dieses JSON-Format zurück:\n{\n  \"intent\": \"rag\" | \"action\",\n  \"urgency\": \"low\" | \"medium\" | \"high\",\n  \"summary\": \"Kurze Zusammenfassung auf Deutsch\"\n}",
+          "passthroughBinaryPdfs": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -352,
+        64
+      ],
+      "id": "9fccacbe-3675-4132-8d33-91f29f5dab6f",
+      "name": "Router Agent"
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3.8-27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        336
+      ],
+      "id": "4658ceae-d4ae-4f31-b80a-342d946c389d",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "eQJmuytGpur20OS7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"intent\": \"action\",\n  \"urgency\": \"medium\",\n  \"summary\": \"Upgrade des bestehenden Business Pro Abonnements auf Enterprise für Kunden TF-102.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        336
+      ],
+      "id": "da51871f-b364-483a-9966-69a6133f9fdf",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.intent }}",
+                    "rightValue": "rag",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "8f415840-4675-4fb2-a7aa-da45c9a0e35b"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rag"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "71c2cc36-f38f-4b3d-a15f-b718f9e680dd",
+                    "leftValue": "={{ $json.output.intent }}",
+                    "rightValue": "action",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "action"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        80,
+        128
+      ],
+      "id": "5d7e8d0d-d011-4b1d-9c6e-5571d7a4c458",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3.8-27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        352,
+        784
+      ],
+      "id": "a8b62228-1f46-470d-82e1-838a1d511f3e",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "eQJmuytGpur20OS7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').first().json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        784
+      ],
+      "id": "3b6496db-5f0d-4a35-be78-26b3544167f7",
+      "name": "Postgres Chat Memory1",
+      "credentials": {
+        "postgres": {
+          "id": "sRa0R5GPoao5wHlJ",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').first().json.chatInput }}",
+        "options": {
+          "systemMessage": "Du bist der Action-Agent für den Kundenservice der TechFlow GmbH.\nDeine Aufgabe ist es, bestehende Kundenkonten in Google Sheets nachzuschlagen und Änderungen (z. B. Tarif-Upgrades, Planwechsel oder Kündigungen) durchzuführen.\n\nWichtige Regeln:\n1. Frage immer nach der Kundennummer (z. B. TF-102), falls sie noch nicht im Chatverlauf genannt wurde.\n2. Prüfe zuerst die aktuellen Kundendaten mit dem Tool \"Get_Kunde\", bevor du eine Änderung vornimmst.\n3. Führe das Update mit dem Tool \"Update_Kunde\" durch, sobald die Kundennummer und die gewünschte Änderung klar sind.\n4. Antworte stets freundlich, präzise und professionell auf Deutsch und bestätige die durchgeführte Änderung mit den neuen Kontodaten.\n5. Sende direkt nach dem erfolgreichen Update in Google Sheets (Update_Kunde) eine Bestätigungs-E-Mail an die hinterlegte E-Mail-Adresse des Kunden mit dem Tool \"Send_Confirmation_Email\" (inkl. Kundennummer, neuem Plan und Status). Sende die E-Mail erst, nachdem Update_Kunde erfolgreich ausgeführt wurde."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        480,
+        576
+      ],
+      "id": "e47dcda6-9aa5-4da6-a24d-a9a9dd8311f7",
+      "name": "Action Agent"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1hssyFERxkxGAKS8-Ja-pHkm0eGkOQHBz6bzHrL-BWGY",
+          "mode": "list",
+          "cachedResultName": "TechFlow_Kunden",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hssyFERxkxGAKS8-Ja-pHkm0eGkOQHBz6bzHrL-BWGY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Kunden",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hssyFERxkxGAKS8-Ja-pHkm0eGkOQHBz6bzHrL-BWGY/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Kundennummer",
+              "lookupValue": "={{ $fromAI(\"Kundennummer\", \"Die Kundennummer des Kunden, z. B. TF-102\") }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        704
+      ],
+      "id": "dd2f8557-ca8d-4904-8ef3-344a99c66f68",
+      "name": "Get_Kunde",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WgKddHq3xtL9M3zG",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1hssyFERxkxGAKS8-Ja-pHkm0eGkOQHBz6bzHrL-BWGY",
+          "mode": "list",
+          "cachedResultName": "TechFlow_Kunden",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hssyFERxkxGAKS8-Ja-pHkm0eGkOQHBz6bzHrL-BWGY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Kunden",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hssyFERxkxGAKS8-Ja-pHkm0eGkOQHBz6bzHrL-BWGY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Kundennummer": "={{ $fromAI(\"Kundennummer\", \"Die Kundennummer des Kunden, z. B. TF-102\") }}",
+            "Plan": "={{ $fromAI(\"Plan\", \"Der neue Tarifplan, z. B. Starter, Business Pro oder Enterprise\") }}",
+            "Status": "={{ $fromAI(\"Status\", \"Der Kontostatus, z. B. Aktiv oder Gekündigt\") }}"
+          },
+          "matchingColumns": [
+            "Kundennummer"
+          ],
+          "schema": [
+            {
+              "id": "Kundennummer",
+              "displayName": "Kundennummer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Plan",
+              "displayName": "Plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        784,
+        768
+      ],
+      "id": "b9f44501-b7c3-4dd1-9651-74760da33a21",
+      "name": "Update_Kunde",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WgKddHq3xtL9M3zG",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI(\"Email\", \"Die E-Mail-Adresse des Kunden aus Google Sheets, z. B. max.mustermann@beispiel.de\") }}",
+        "subject": "={{ $fromAI(\"Betreff\", \"Betreff der Bestätigungs-E-Mail auf Deutsch, z. B. Bestätigung Ihrer Tarifänderung – TechFlow GmbH\") }}",
+        "emailType": "text",
+        "message": "={{ $fromAI(\"Nachricht\", \"Freundliche Bestätigungs-E-Mail auf Deutsch mit Kundennummer, Name, neuem Plan und Status\") }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        752
+      ],
+      "id": "c6d6bde7-4ec7-4c34-b29b-99501b5eb612",
+      "name": "Send a message in Gmail",
+      "webhookId": "fddd729e-3444-4995-86c3-e6d4a6371352",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wQ0Z3omeS0PhQZur",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "Source for Prompt (User Message)\nConnected Chat Trigger Node\nPrompt (User Message)\n{{ $json.chatInput }}\n \n\nRequire Specific Output Format\n\nEnable Fallback Model\nOptions\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        592,
+        -80
+      ],
+      "id": "5972c47c-7a12-4393-928e-e889954fecf2",
+      "name": "RAG Agent"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Router Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Router Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Router Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Action Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Action Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Action Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get_Kunde": {
+      "ai_tool": [
+        [
+          {
+            "node": "Action Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update_Kunde": {
+      "ai_tool": [
+        [
+          {
+            "node": "Action Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "Action Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2271a44c-2f7b-4368-b3e7-e12aaa904787",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7713a8ea6163035659937d20f6afd87a53e0d89687df5af06b1caea2623ec84a"
+  },
+  "nodeGroups": [],
+  "id": "hK1ntVu3jCgGM9aJ",
+  "tags": []
+}
